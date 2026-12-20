@@ -189,7 +189,7 @@ const defCats=()=>({
 let D=readJ(KEY)||{};
 D.v=1;D.tx=D.tx||{};D.del=D.del||{};D.cats=D.cats||defCats();D.fixed=D.fixed||[];D.cfgU=D.cfgU||0;
 D.sync=D.sync||{owner:'',repo:'',branch:'main',path:'budget-data.json',auto:true,last:0};
-let LANG=D.lang||pms.lang||'ko';
+let LANG=D.lang||'ko';   // 가계부는 자체 언어 설정(기본 한국어). 생산성 페이지와 따로 저장
 const tl=(ko,en)=>LANG==='ko'?ko:en;
 let tok=localStorage.getItem(TOK)||'';
 let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2300)};
@@ -537,7 +537,7 @@ document.addEventListener('click',e=>{
   if(t.closest('#exCsv')){exportCsv();return}
   if(t.closest('#exJson')){exportJson();return}
   if(t.closest('#imp')){$('#impFile').click();return}
-  if(t.closest('#lang')){LANG=LANG==='ko'?'en':'ko';D.lang=LANG;save();try{const p=readJ(PMS);if(p){p.lang=LANG;localStorage.setItem(PMS,JSON.stringify(p))}}catch(x){}render();return}
+  if(t.closest('#lang')){LANG=LANG==='ko'?'en':'ko';D.lang=LANG;save();render();return}
 });
 document.addEventListener('input',e=>{
   const i=e.target;if(!i.matches('.srow input'))return;
