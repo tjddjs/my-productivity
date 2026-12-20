@@ -264,7 +264,7 @@ function donut(entries){
   return `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="#1a1a1a" stroke-width="20"/>${segs}</svg>`}
 
 function vMonth(){
-  const s=stats(ym),bud=totalBud(),r=bud?s.exp/bud:0,sr=rate(s.inc,s.exp);
+  const s=stats(ym),bud=totalBud(),sr=rate(s.inc,s.exp);
   const [y,m]=ym.split('-').map(Number),isCur=ym===monthKey(new Date());
   const left=daysIn(y,m-1)-(isCur?new Date().getDate():0);
   const bal=s.inc-s.exp;
@@ -273,6 +273,8 @@ function vMonth(){
   const fxSpent=Object.entries(s.e).filter(([id])=>fxIds.has(id)).reduce((a,[,v])=>a+v,0);
   const varBud=Math.max(0,bud-fxBud),varSpent=s.exp-fxSpent,varLeft=varBud-varSpent,fxLeft=fxBud-fxSpent;
   const rv=varBud?varSpent/varBud:0,rf=fxBud?fxSpent/fxBud:0;
+  const fxHold=Math.max(fxBud,fxSpent),committed=fxHold+varSpent,rem=bud-committed,fxOver=Math.max(0,fxSpent-fxBud);
+  const r=bud?committed/bud:0;
   const cats=D.cats.e.map(c=>({c,v:s.e[c.id]||0})).concat(Object.keys(s.e).filter(id=>!findCat('e',id)).map(id=>({c:{id,ko:'(삭제된 항목)',en:'(deleted)',ico:'❔',bud:0},v:s.e[id]})))
      .filter(x=>x.v>0||x.c.bud>0).sort((a,b)=>b.v-a.v);
   const dEntries=cats.filter(x=>x.v>0).map(x=>({v:x.v,n:cName(x.c)}));
@@ -289,14 +291,14 @@ function vMonth(){
       <div><span>${tl('잔액','Balance')}</span><b>${won(bal)}</b></div>
       <div><span>${tl('저축률','Savings rate')}</span><b>${sr==null?'—':sr+'%'}</b></div>
     </div>
-    ${bud?`<div style="margin-top:14px"><div class="row2"><span class="c-mu">${tl('월 예산','Monthly budget')} ${won(bud)}</span><span>${Math.round(r*100)}%</span></div>
+    ${bud?`<div style="margin-top:14px"><div class="row2"><span class="c-mu">${tl('월 예산','Monthly budget')} ${won(bud)}</span><span>${Math.round(r*100)}% <small class="c-mu">${tl('(안 나간 고정비 포함)','(incl. unpaid fixed)')}</small></span></div>
       <div class="bar"><i class="${lvl(r)}" style="width:${Math.min(100,r*100)}%"></i></div>
-      <div class="legend">${bud-s.exp>=0?tl('전체 남은 예산 ','Left overall ')+won(bud-s.exp):tl('예산을 ','Over budget by ')+won(s.exp-bud)+tl(' 초과했어요','')}</div></div>
+      <div class="legend">${rem>=0?tl('쓸 수 있는 남은 돈 ','Available ')+won(rem)+(isCur&&left>0?tl(` · 하루 ${won(rem/left)}씩`,` · ${won(rem/left)}/day`):''):tl('예산을 ','Over budget by ')+won(-rem)+tl(' 초과했어요','')}${fxLeft>0?tl(` (아직 안 나간 고정비 ${won(fxLeft)}는 이미 뺀 금액)`,` (already minus ${won(fxLeft)} of unpaid fixed costs)`):''}</div></div>
     <div class="f2 fxs" style="margin-top:14px">
       <div class="fxbox"><div><span>${tl('고정비 (예정 → 나간 것)','Fixed costs (planned → paid)')}</span><b>${won(fxSpent)} <small class="c-mu" style="font-size:12px;font-weight:400">/ ${won(fxBud)}</small></b>
         ${fxBud?`<div class="bar"><i class="b" style="width:${Math.min(100,rf*100)}%"></i></div><div class="legend" style="margin-top:6px">${fxLeft>0?tl('아직 안 나간 고정비 ','Still to pay ')+won(fxLeft):tl('이번 달 고정비를 모두 지출했어요','All fixed costs paid')}</div>`:`<div class="legend">${tl('설정에서 카테고리의 "고정"을 켜면 여기에 모여요','Turn on "Fixed" on categories in Settings')}</div>`}</div></div>
       <div class="fxbox"><div><span>${tl('변동비 (월 예산 − 고정비)','Variable (budget − fixed)')}</span><b>${won(varSpent)} <small class="c-mu" style="font-size:12px;font-weight:400">/ ${won(varBud)}</small></b>
-        ${varBud?`<div class="bar"><i class="${lvl(rv)}" style="width:${Math.min(100,rv*100)}%"></i></div><div class="legend" style="margin-top:6px">${varLeft>=0?tl('남은 변동비 ','Left ')+won(varLeft)+(isCur&&left>0?tl(` · 하루 ${won(varLeft/left)}씩`,` · ${won(varLeft/left)}/day`):''):tl('변동비를 ','Over by ')+won(-varLeft)+tl(' 초과했어요','')}</div>`:''}</div></div>
+        ${varBud?`<div class="bar"><i class="${lvl(rv)}" style="width:${Math.min(100,rv*100)}%"></i></div><div class="legend" style="margin-top:6px">${rem>=0?tl('변동비로 쓸 수 있는 돈 ','Left to spend ')+won(rem):tl('변동비를 ','Over by ')+won(-rem)+tl(' 초과했어요','')}${fxOver>0?tl(` · 고정비가 예정보다 ${won(fxOver)} 더 나가서 차감`,` · fixed costs ran ${won(fxOver)} over plan`):''}</div>`:''}</div></div>
     </div>`:''}
   </section>
   <section class="card s5">
