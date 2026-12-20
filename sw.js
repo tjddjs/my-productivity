@@ -1,5 +1,5 @@
-const V='pms-v1';
-const SHELL=['./','index.html','diary.html','pets.js','manifest.webmanifest','icon-192.png','icon-512.png','banner-chii.png','banner-sunset.png','banner-ocean.jpg','pets/trio-1.png','pets/trio-2.png','pets/trio-3.png'];
+const V='pms-v2';
+const SHELL=['./','index.html','diary.html','budget.html','pets.js','manifest.webmanifest','icon-192.png','icon-512.png','banner-chii.png','banner-sunset.png','banner-ocean.jpg','pets/trio-1.png','pets/trio-2.png','pets/trio-3.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
