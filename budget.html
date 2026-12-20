@@ -406,8 +406,10 @@ function vSet(){
     <div class="field"><label>${tl('저장소 이름','repo')}</label><input type="text" id="sRepo" value="${esc(sy.repo)}" placeholder="my-budget-data" autocapitalize="off" autocomplete="off"></div></div>
     <div class="field"><label>Token</label><input type="password" id="sTok" value="${esc(tok)}" placeholder="github_pat_…" autocomplete="off"></div>
     <div class="chips"><button class="chip ${sy.auto?'on':''}" id="sAuto">${tl('자동 동기화','Auto sync')}</button></div>
+    <div class="actions" style="margin-bottom:0"><button class="sec" id="sLink" style="flex:1">📲 ${tl('다른 기기용 설정 링크 복사','Copy setup link for another device')}</button></div>
     <div class="actions"><button class="pri" id="sGo">${tl('저장하고 지금 동기화','Save & sync now')}</button><button class="sec" id="sOff">${tl('연결 해제','Disconnect')}</button></div>
     <div class="stat ${st.s==='ok'?'ok':st.s==='err'?'err':''}" id="sStat"><span class="sdot ${st.s}"></span>${esc(syncLabel())}</div>
+    <div class="legend">${tl('이 링크에는 토큰이 들어 있어요. 나에게만 보내고 다른 사람에게 주지 마세요.','The link contains your token. Send it only to yourself.')}</div>
     <details><summary>${tl('처음 설정하는 방법','How to set up')}</summary><ol>
       <li>${tl('GitHub에서 <b>비공개(Private)</b> 저장소를 새로 만듭니다. 이름 예: <code>my-budget-data</code>. README 추가에 체크하세요.','Create a new <b>Private</b> repo, e.g. <code>my-budget-data</code>, with a README.')}</li>
       <li>${tl('GitHub 우측 위 프로필 → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token','Profile → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token')}</li>
@@ -511,6 +513,10 @@ document.addEventListener('click',e=>{
   if(t.closest('#fxSave')){saveFixed();return}
   if(t.closest('#sAuto')){D.sync.auto=!D.sync.auto;save();render();return}
   if(t.closest('#sGo')){D.sync.owner=$('#sOwner').value.trim();D.sync.repo=$('#sRepo').value.trim();tok=$('#sTok').value.trim();localStorage.setItem(TOK,tok);save();doSync(false);return}
+  if(t.closest('#sLink')){if(!syncReady()){toast(tl('먼저 이 기기에서 연결하세요','Connect this device first'));return}
+    const cfg=btoa(unescape(encodeURIComponent(JSON.stringify({o:D.sync.owner,r:D.sync.repo,b:D.sync.branch,p:D.sync.path,t:tok})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    const url=location.origin+location.pathname+'#setup='+cfg;
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast(tl('링크를 복사했어요. 폰에 나에게 보내기로 전달해 열어보세요','Copied. Send it to your phone and open it')),()=>{window.prompt?0:0;const i=document.createElement('input');i.type='text';i.value=url;i.style.cssText='position:fixed;left:0;right:0;bottom:90px;z-index:99';document.body.appendChild(i);i.select();document.execCommand&&document.execCommand('copy');toast(tl('링크를 복사했어요','Copied'));setTimeout(()=>i.remove(),8000)});return}
   if(t.closest('#sOff')){tok='';localStorage.removeItem(TOK);D.sync.last=0;syncState={s:'off',msg:''};save();render();toast(tl('연결을 해제했어요 (기기의 데이터는 그대로예요)','Disconnected (local data kept)'));return}
   if(t.closest('#exCsv')){exportCsv();return}
   if(t.closest('#exJson')){exportJson();return}
@@ -608,6 +614,9 @@ async function doSync(silent,retry){
 function paintSync(){const el=$('#sStat');if(el){el.className='stat '+(syncState.s==='ok'?'ok':syncState.s==='err'?'err':'');el.innerHTML=`<span class="sdot ${syncState.s}"></span>${esc(syncLabel())}`}}
 
 /* ---------- init ---------- */
+(function(){const h=location.hash;if(h.startsWith('#setup=')){try{const j=JSON.parse(decodeURIComponent(escape(atob(h.slice(7).replace(/-/g,'+').replace(/_/g,'/')))));
+  if(j.o&&j.r&&j.t){D.sync.owner=j.o;D.sync.repo=j.r;D.sync.branch=j.b||'main';D.sync.path=j.p||'budget-data.json';tok=j.t;localStorage.setItem(TOK,tok);save();view='set'}
+  history.replaceState(null,'',location.pathname);toast(tl('동기화 설정을 가져왔어요','Sync settings imported'))}catch(e){history.replaceState(null,'',location.pathname)}}})();
 applyFixed();render();
 if(syncReady()&&D.sync.auto)setTimeout(()=>doSync(true),600);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncReady()&&D.sync.auto)doSync(true)});
