@@ -51,10 +51,13 @@ input::placeholder{color:#555;font-style:italic}
 .sum div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
 .sum span{display:block;color:var(--mu);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .sum b{display:block;font-size:21px;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.fxbox{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.fxbox>div>span{display:block;color:var(--mu);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.fxbox>div>b{display:block;font-size:21px;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
 .c-exp{color:var(--exp)}.c-inc{color:var(--inc)}.c-mu{color:var(--mu)}
 .bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;border-radius:9px;background:var(--inc);transition:width .3s}
-.bar i.w{background:var(--warn)}.bar i.o{background:var(--exp)}
+.bar i.b{background:var(--blue)}.bar i.w{background:var(--warn)}.bar i.o{background:var(--exp)}
 .row2{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .legend{color:var(--mu2);font-size:12px;margin-top:8px}
 .cats{display:grid;gap:12px}
@@ -102,6 +105,7 @@ input::placeholder{color:#555;font-style:italic}
 .fx{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:4px 0;color:var(--mu)}.fx.on{background:var(--peach);color:#000;border-color:var(--peach)}
 .field{margin:8px 0}.field label{display:block;color:var(--mu);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.fxs{grid-template-columns:1fr}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;color:var(--mu);min-height:34px}
 .chip.on{background:var(--ac);color:var(--ac-tx);border-color:var(--ac)}
@@ -264,6 +268,11 @@ function vMonth(){
   const [y,m]=ym.split('-').map(Number),isCur=ym===monthKey(new Date());
   const left=daysIn(y,m-1)-(isCur?new Date().getDate():0);
   const bal=s.inc-s.exp;
+  const fxIds=new Set(D.cats.e.filter(c=>c.fx).map(c=>c.id));
+  const fxBud=D.cats.e.filter(c=>c.fx).reduce((a,c)=>a+(c.bud||0),0);
+  const fxSpent=Object.entries(s.e).filter(([id])=>fxIds.has(id)).reduce((a,[,v])=>a+v,0);
+  const varBud=Math.max(0,bud-fxBud),varSpent=s.exp-fxSpent,varLeft=varBud-varSpent,fxLeft=fxBud-fxSpent;
+  const rv=varBud?varSpent/varBud:0,rf=fxBud?fxSpent/fxBud:0;
   const cats=D.cats.e.map(c=>({c,v:s.e[c.id]||0})).concat(Object.keys(s.e).filter(id=>!findCat('e',id)).map(id=>({c:{id,ko:'(삭제된 항목)',en:'(deleted)',ico:'❔',bud:0},v:s.e[id]})))
      .filter(x=>x.v>0||x.c.bud>0).sort((a,b)=>b.v-a.v);
   const dEntries=cats.filter(x=>x.v>0).map(x=>({v:x.v,n:cName(x.c)}));
@@ -282,7 +291,13 @@ function vMonth(){
     </div>
     ${bud?`<div style="margin-top:14px"><div class="row2"><span class="c-mu">${tl('월 예산','Monthly budget')} ${won(bud)}</span><span>${Math.round(r*100)}%</span></div>
       <div class="bar"><i class="${lvl(r)}" style="width:${Math.min(100,r*100)}%"></i></div>
-      <div class="legend">${bud-s.exp>=0?tl('남은 예산 ','Left ')+won(bud-s.exp)+(isCur&&left>0?tl(` · 하루 ${won((bud-s.exp)/left)}씩 사용 가능`,` · ${won((bud-s.exp)/left)}/day`):''):tl('예산을 ','Over budget by ')+won(s.exp-bud)+tl(' 초과했어요','')}</div></div>`:''}
+      <div class="legend">${bud-s.exp>=0?tl('전체 남은 예산 ','Left overall ')+won(bud-s.exp):tl('예산을 ','Over budget by ')+won(s.exp-bud)+tl(' 초과했어요','')}</div></div>
+    <div class="f2 fxs" style="margin-top:14px">
+      <div class="fxbox"><div><span>${tl('고정비 (예정 → 나간 것)','Fixed costs (planned → paid)')}</span><b>${won(fxSpent)} <small class="c-mu" style="font-size:12px;font-weight:400">/ ${won(fxBud)}</small></b>
+        ${fxBud?`<div class="bar"><i class="b" style="width:${Math.min(100,rf*100)}%"></i></div><div class="legend" style="margin-top:6px">${fxLeft>0?tl('아직 안 나간 고정비 ','Still to pay ')+won(fxLeft):tl('이번 달 고정비를 모두 지출했어요','All fixed costs paid')}</div>`:`<div class="legend">${tl('설정에서 카테고리의 "고정"을 켜면 여기에 모여요','Turn on "Fixed" on categories in Settings')}</div>`}</div></div>
+      <div class="fxbox"><div><span>${tl('변동비 (월 예산 − 고정비)','Variable (budget − fixed)')}</span><b>${won(varSpent)} <small class="c-mu" style="font-size:12px;font-weight:400">/ ${won(varBud)}</small></b>
+        ${varBud?`<div class="bar"><i class="${lvl(rv)}" style="width:${Math.min(100,rv*100)}%"></i></div><div class="legend" style="margin-top:6px">${varLeft>=0?tl('남은 변동비 ','Left ')+won(varLeft)+(isCur&&left>0?tl(` · 하루 ${won(varLeft/left)}씩`,` · ${won(varLeft/left)}/day`):''):tl('변동비를 ','Over by ')+won(-varLeft)+tl(' 초과했어요','')}</div>`:''}</div></div>
+    </div>`:''}
   </section>
   <section class="card s5">
     <h2>${tl('카테고리별 지출','Spending by category')}</h2>
