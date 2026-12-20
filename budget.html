@@ -42,6 +42,7 @@ background:radial-gradient(120% 140% at 15% 20%,#2a2a2a 0,#0a0a0a 55%),linear-gr
 .ibtn.warn{color:var(--exp);border-color:var(--exp)}
 input[type=text],input[type=date],input[type=search],input[type=number],input[type=password]{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;outline:none;font-size:16px}
 input:focus{border-color:#777}
+input::placeholder{color:#555;font-style:italic}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mnav b{font-size:18px;letter-spacing:-.01em}
 .mnav .ibtn{padding:4px 14px;font-size:15px}
@@ -403,7 +404,7 @@ function vSet(){
     <h2>${tl('폰 ↔ 컴퓨터 동기화 (GitHub 비공개 저장소)','Sync phone ↔ computer (private GitHub repo)')}</h2>
     <div class="legend" style="margin:0 0 8px">${tl('가계부 데이터는 이 기기에만 저장되니, 같은 설정을 폰과 컴퓨터에 똑같이 넣으면 두 기기가 서로 맞춰져요. 사이트 코드는 공개지만 데이터는 내 비공개 저장소에만 올라갑니다.','Data lives only on this device. Enter the same settings on both devices to keep them in sync. The site is public but your data goes only to your private repo.')}</div>
     <div class="f2"><div class="field"><label>GitHub ${tl('아이디','user')}</label><input type="text" id="sOwner" value="${esc(sy.owner)}" autocapitalize="off" autocomplete="off"></div>
-    <div class="field"><label>${tl('저장소 이름','repo')}</label><input type="text" id="sRepo" value="${esc(sy.repo)}" placeholder="my-budget-data" autocapitalize="off" autocomplete="off"></div></div>
+    <div class="field"><label>${tl('저장소 이름','repo')}</label><input type="text" id="sRepo" value="${esc(sy.repo)}" placeholder="${tl('예: my-budget-data (직접 입력)','e.g. my-budget-data (type it)')}" autocapitalize="off" autocomplete="off"></div></div>
     <div class="field"><label>Token</label><input type="password" id="sTok" value="${esc(tok)}" placeholder="github_pat_…" autocomplete="off"></div>
     <div class="chips"><button class="chip ${sy.auto?'on':''}" id="sAuto">${tl('자동 동기화','Auto sync')}</button></div>
     <div class="actions" style="margin-bottom:0"><button class="sec" id="sLink" style="flex:1">📲 ${tl('다른 기기용 설정 링크 복사','Copy setup link for another device')}</button></div>
