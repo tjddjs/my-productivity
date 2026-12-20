@@ -57,6 +57,7 @@ input::placeholder{color:#555;font-style:italic}
 .c-exp{color:var(--exp)}.c-inc{color:var(--inc)}.c-mu{color:var(--mu)}
 .bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;border-radius:9px;background:var(--inc);transition:width .3s}
+.bar i.g{background:var(--inc,#8fd3a8)}
 .bar i.b{background:var(--blue)}.bar i.w{background:var(--warn)}.bar i.o{background:var(--exp)}
 .row2{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .legend{color:var(--mu2);font-size:12px;margin-top:8px}
@@ -166,6 +167,8 @@ code{background:var(--card2);padding:1px 5px;border-radius:5px;font-size:11px}
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
+let HIDE=false;try{HIDE=localStorage.getItem('pms.budget.hide')==='1'}catch(e){}
+const mk=v=>HIDE?'•••••':v;
 const KEY='pms.budget.v1',TOK='pms.budget.tok',PMS='pms.v1';
 const readJ=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const pms=readJ(PMS)||{};
@@ -275,6 +278,9 @@ function vMonth(){
   const rv=varBud?varSpent/varBud:0,rf=fxBud?fxSpent/fxBud:0;
   const fxHold=Math.max(fxBud,fxSpent),committed=fxHold+varSpent,rem=bud-committed,fxOver=Math.max(0,fxSpent-fxBud);
   const r=bud?committed/bud:0;
+  const expInc=c=>c.bud||D.fixed.filter(f=>f.t==='i'&&f.c===c.id).reduce((a,f)=>a+f.a,0);
+  const incRows=D.cats.i.map(c=>({c,v:s.i[c.id]||0,x:expInc(c)})).concat(Object.keys(s.i).filter(id=>!findCat('i',id)).map(id=>({c:{id,ico:'❔',ko:'(삭제된 항목)',en:'(deleted)'},v:s.i[id],x:0}))).filter(x=>x.v>0||x.x>0);
+  const incExp=incRows.reduce((a,x)=>a+x.x,0);
   const cats=D.cats.e.map(c=>({c,v:s.e[c.id]||0})).concat(Object.keys(s.e).filter(id=>!findCat('e',id)).map(id=>({c:{id,ko:'(삭제된 항목)',en:'(deleted)',ico:'❔',bud:0},v:s.e[id]})))
      .filter(x=>x.v>0||x.c.bud>0).sort((a,b)=>b.v-a.v);
   const dEntries=cats.filter(x=>x.v>0).map(x=>({v:x.v,n:cName(x.c)}));
@@ -286,10 +292,10 @@ function vMonth(){
   <section class="card s12">
     <div class="mnav"><button class="ibtn" data-m="-1">‹</button><b>${monthTitle(ym)}</b><button class="ibtn" data-m="1">›</button></div>
     <div class="sum" style="margin-top:12px">
-      <div><span>${tl('수입','Income')}</span><b class="c-inc">${won(s.inc)}</b></div>
+      <div><span>${tl('수입','Income')}</span><b class="c-inc">${mk(won(s.inc))}</b></div>
       <div><span>${tl('지출','Expense')}</span><b class="c-exp">${won(s.exp)}</b></div>
-      <div><span>${tl('잔액','Balance')}</span><b>${won(bal)}</b></div>
-      <div><span>${tl('저축률','Savings rate')}</span><b>${sr==null?'—':sr+'%'}</b></div>
+      <div><span>${tl('잔액','Balance')}</span><b>${mk(won(bal))}</b></div>
+      <div><span>${tl('저축률','Savings rate')}</span><b>${mk(sr==null?'—':sr+'%')}</b></div>
     </div>
     ${bud?`<div style="margin-top:14px"><div class="row2"><span class="c-mu">${tl('월 예산','Monthly budget')} ${won(bud)}</span><span>${Math.round(r*100)}% <small class="c-mu">${tl('(안 나간 고정비 포함)','(incl. unpaid fixed)')}</small></span></div>
       <div class="bar"><i class="${lvl(r)}" style="width:${Math.min(100,r*100)}%"></i></div>
@@ -300,6 +306,11 @@ function vMonth(){
       <div class="fxbox"><div><span>${tl('변동비 (월 예산 − 고정비)','Variable (budget − fixed)')}</span><b>${won(varSpent)} <small class="c-mu" style="font-size:12px;font-weight:400">/ ${won(varBud)}</small></b>
         ${varBud?`<div class="bar"><i class="${lvl(rv)}" style="width:${Math.min(100,rv*100)}%"></i></div><div class="legend" style="margin-top:6px">${rem>=0?tl('변동비로 쓸 수 있는 돈 ','Left to spend ')+won(rem):tl('변동비를 ','Over by ')+won(-rem)+tl(' 초과했어요','')}${fxOver>0?tl(` · 고정비가 예정보다 ${won(fxOver)} 더 나가서 차감`,` · fixed costs ran ${won(fxOver)} over plan`):''}</div>`:''}</div></div>
     </div>`:''}
+  </section>
+  <section class="card s12">
+    <div class="row2"><h2 style="margin:0">${tl('수입','Income')} <small class="c-mu" style="font-weight:400">${tl('이번 달 들어온 돈 / 예상','received / expected')}</small></h2><button class="ibtn" id="hideInc" title="${tl('금액 숨기기/보이기','Hide / show amounts')}">${HIDE?'🙈 '+tl('비공개','Hidden'):'👁 '+tl('공개','Shown')}</button></div>
+    ${incRows.length?`<div class="cats" style="margin-top:10px">${incRows.map(x=>{const rr=x.x?x.v/x.x:0;return `<div class="cat"><div class="top"><div class="ic">${x.c.ico}</div><div class="nm">${esc(cName(x.c))}</div><div class="am c-inc">${mk(won(x.v))}<small>${x.x?tl('예상 ','of ')+mk(num(x.x)):''}</small></div></div>${x.x?`<div class="bar"><i class="g" style="width:${HIDE?0:Math.min(100,rr*100)}%"></i></div>`:''}</div>`}).join('')}</div>
+    ${incExp?`<div class="legend">${tl('합계 ','Total ')}${mk(won(s.inc))} / ${tl('예상 ','expected ')}${mk(won(incExp))}${s.inc<incExp?tl(' · 아직 들어올 돈 ',' · still to come ')+mk(won(incExp-s.inc)):''}</div>`:''}`:`<div class="empty">${tl('설정의 수입 카테고리에 월 예상 수입을 적으면 여기에 보여요.','Enter expected monthly income in Settings.')}</div>`}
   </section>
   <section class="card s5">
     <h2>${tl('카테고리별 지출','Spending by category')}</h2>
@@ -396,7 +407,7 @@ function catRows(t){
     <input type="text" data-f="ico" value="${esc(c.ico)}" maxlength="2" style="text-align:center">
     <input type="text" data-f="name" value="${esc(cName(c))}" maxlength="16">
     ${t==='e'?`<input type="text" inputmode="numeric" data-f="bud" value="${c.bud?num(c.bud):''}" placeholder="${tl('예산','Budget')}" style="text-align:right">
-    <button class="fx ${c.fx?'on':''}" data-f="fx" title="${tl('고정비','Fixed cost')}">${tl('고정','Fixed')}</button>`:'<span></span><span></span>'}
+    <button class="fx ${c.fx?'on':''}" data-f="fx" title="${tl('고정비','Fixed cost')}">${tl('고정','Fixed')}</button>`:`<input type="text" inputmode="numeric" data-f="bud" value="${c.bud?num(c.bud):''}" placeholder="${tl('월 예상 수입','Expected / mo')}" style="text-align:right"><span></span>`}
     <button class="x ibtn" data-f="del">✕</button></div>`).join('')}
 
 function vSet(){
@@ -411,6 +422,7 @@ function vSet(){
     <h2 style="margin-top:20px">${tl('수입 카테고리','Income categories')}</h2>
     ${catRows('i')}
     <button class="ibtn" data-addcat="i">+ ${tl('수입 항목','Income category')}</button>
+    <div class="legend">${tl('금액을 적으면 월 화면에 "이번 달 예상 수입 대비 들어온 돈"으로 보여요. 아래 "고정 수입"에 월급을 등록해 둔 항목은 금액을 비워 둬도 그 금액이 예상 수입으로 잡혀요.','Amounts show as expected vs received on the month view. Categories with a recurring income below use that amount if left blank.')}</div>
   </section>
   <section class="card s6">
     <h2>${tl('고정 수입·지출 (매월 자동 기록)','Recurring items (auto-added monthly)')}</h2>
@@ -539,6 +551,7 @@ document.addEventListener('click',e=>{
   if(t.closest('#exCsv')){exportCsv();return}
   if(t.closest('#exJson')){exportJson();return}
   if(t.closest('#imp')){$('#impFile').click();return}
+  if(t.closest('#hideInc')){HIDE=!HIDE;try{localStorage.setItem('pms.budget.hide',HIDE?'1':'0')}catch(e){}render();return}
   if(t.closest('#lang')){LANG=LANG==='ko'?'en':'ko';D.lang=LANG;save();render();return}
 });
 document.addEventListener('input',e=>{
